@@ -280,7 +280,7 @@ These are different credentials with different scopes.
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 
-Wrangler version in CI: `4.164.0` (keep in sync with `code/app/web` devDependency).
+Wrangler version in CI: `4.168.0` (keep in sync with `code/app/web` devDependency).
 
 ### Clean script CI gate
 
