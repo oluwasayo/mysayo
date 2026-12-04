@@ -48,7 +48,7 @@ When PR types are balanced, the effort variance among them evens out over time. 
 How metrics often lose their effectiveness when used as a basis for rewards or penalties is a well studied fact in behavioral economics. This phenomenon, encapsulated by [Goodhart](https://en.wikipedia.org/wiki/Goodhart%27s_law)’s and [Campbell’](https://en.wikipedia.org/wiki/Campbell%27s_law)s laws, highlights how performance indicators can be distorted under pressure.
 
 > _The more any quantitative social indicator is used for social decision-making, the more subject it will be to corruption pressures and the more apt it will be to distort and corrupt the social processes it is intended to monitor._
-> 
+>
 > _— Donald Campbell_
 
 In the context of PR throughput, tying promotions or bonuses to PR counts for example could lead to behaviors such as:

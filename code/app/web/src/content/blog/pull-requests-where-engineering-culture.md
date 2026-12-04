@@ -159,17 +159,17 @@ You can automate routing and rules, but not care. Teams that thrive treat review
 - Praise thoughtful, small changes in retros and reviews
 
 > _🧠 **What Highly Effective PR Workflows Look Like**_
-> 
+>
 > -   _Time to first review: under 2h_
->     
-> -   *Merge time: under 24h*
->     
-> -   *PRs are small and focused*
->     
-> -   *Feedback is fast, clear, and respectful*
->     
-> -   *Review load is shared, not siloed*
->     
+>
+> -   _Merge time: under 24h_
+>
+> -   _PRs are small and focused_
+>
+> -   _Feedback is fast, clear, and respectful_
+>
+> -   _Review load is shared, not siloed_
+>
 
 ### It’s Not Just About the Merge
 
