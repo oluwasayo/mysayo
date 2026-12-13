@@ -158,11 +158,11 @@ Root overrides that are still required replace an exact vulnerable transitive pi
 
 ```json
 "overrides": {
- "satori": { "fflate": "0.7.5" }
+ "miniflare": { "ws": "8.23.1" }
 }
 ```
 
-`satori` pins `fflate@0.7.3` (GHSA-px8p-9vwx-vf98, fixed in 0.7.5). Do not blanket-override `fflate`; Vitest UI uses `0.8.3`. `miniflare` now depends on `sharp@0.35.5` directly (GHSA-wq5f-xc86-pv6w, fixed in 0.35.5), so the nested `sharp` override is gone. Drop the `fflate` override once satori pins a patched release.
+`satori` 0.64.3 pins `fflate@0.7.5` (GHSA-px8p-9vwx-vf98), so the `satori.fflate` override is gone. Do not blanket-override `fflate`; Vitest UI uses `0.8.3`. `miniflare` depends on `sharp@0.35.5` directly. Wrangler 4.170.0 still pulls `miniflare` with `ws@8.21.0` (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0). Keep the nested `ws` override until Wrangler is bumped to a release that pins `ws` >= 8.23.0 (4.171.0+). Do not blanket-override `ws`.
 
 ---
 
@@ -280,7 +280,7 @@ These are different credentials with different scopes.
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 
-Wrangler version in CI: `4.168.0` (keep in sync with `code/app/web` devDependency).
+Wrangler version in CI: `4.170.0` (keep in sync with `code/app/web` devDependency).
 
 ### Clean script CI gate
 
