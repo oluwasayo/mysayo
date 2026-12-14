@@ -80,7 +80,7 @@ npm run fix
 ### npm rules for this repo
 
 - Keep **exact versions** in every `package.json` — no carets from `ncu` (`--removeRange` handles this).
-- `satori` 0.64.3 pins `fflate@0.7.5`. Do not reintroduce a `satori.fflate` override, and do not blanket-override `fflate` (Vitest UI uses `0.8.3`). `miniflare` depends on `sharp@0.35.5` directly, so do not reintroduce a `miniflare.sharp` override. Keep the nested `miniflare.ws` override at `8.23.1` until Wrangler pins `ws` >= 8.23.0 (4.171.0+); do not blanket-override `ws`. Do not reintroduce `vite`, `@vitejs/plugin-react`, or `playwright` overrides; the exact direct dependencies already satisfy every consumer.
+- `satori` 0.64.3 pins `fflate@0.7.5`. Do not reintroduce a `satori.fflate` override, and do not blanket-override `fflate` (Vitest UI uses `0.8.3`). `miniflare` depends on `sharp@0.35.5` directly, so do not reintroduce a `miniflare.sharp` override. Wrangler 4.172.1's miniflare pins `ws@8.23.1`, so the nested `miniflare.ws` override is gone; do not blanket-override `ws`. Keep the nested `svgo` override at `css-select@7.0.0` and `css-what@8.1.0` until Astro's svgo dependency range includes them. `npm audit fix --force` would downgrade Astro to 5.15.9; do not take it. Do not blanket-override `css-what` or `css-select`. Do not reintroduce `vite`, `@vitejs/plugin-react`, or `playwright` overrides; the exact direct dependencies already satisfy every consumer.
 - If **Wrangler** changes in `code/app/web`, sync `wranglerVersion` in `.github/workflows/web-deploy.yml` and `.github/workflows/web-validate.yml` (keep in sync with the web devDependency).
 - After **major** upgrades called out in release notes, explicitly verify:
   1. `npm run build -w web`
