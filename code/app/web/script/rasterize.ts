@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { chromium } from 'playwright'
@@ -11,8 +11,10 @@ import {
   webWorkspaceRoot,
 } from '@/lib/blog-post-fs'
 
-// Playwright preserves CSS variables, custom fonts, and SVG filters that resvg
-// cannot reproduce faithfully for the hand-drawn inline diagram figures.
+/*
+ * Playwright preserves CSS variables, custom fonts, and SVG filters that resvg
+ * cannot reproduce faithfully for the hand-drawn inline diagram figures.
+*/
 const figurePattern = /<figure[^>]*>[\s\S]*?<\/figure>/g
 const titlePattern = /<title id="[^"]*">([^<]*)<\/title>/
 
@@ -36,11 +38,6 @@ const rasterizeLayoutCss = `
   }
 `
 
-const themeTokensCss = readFileSync(
-  join(webWorkspaceRoot, 'src/style/tokens.css'),
-  'utf8',
-)
-
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -63,7 +60,7 @@ const launchBrowser = async () => {
   }
 }
 
-async function main() {
+const main = async () => {
   const slug = process.argv[2]
 
   if (!slug || slug.startsWith('-')) {
@@ -77,10 +74,14 @@ async function main() {
     process.exit(1)
   }
 
-  const post = findBlogPostBySlug(slug)
-  const postCss = loadColocatedPostCss(post.id)
+  const themeTokensCss = await readFile(
+    join(webWorkspaceRoot, 'src/style/tokens.css'),
+    'utf8',
+  )
+  const post = await findBlogPostBySlug(slug)
+  const postCss = await loadColocatedPostCss(post.id)
   const outputDir = join(repoRoot, '.out', 'rasterize', post.slug)
-  const markdown = readFileSync(post.markdownPath, 'utf8')
+  const markdown = await readFile(post.markdownPath, 'utf8')
   const figures = (markdown.match(figurePattern) ?? []).filter(figure =>
     /<svg[\s>]/i.test(figure),
   )
@@ -89,7 +90,7 @@ async function main() {
     throw new Error(`No inline SVG figures found in ${post.markdownPath}`)
   }
 
-  mkdirSync(outputDir, { recursive: true })
+  await mkdir(outputDir, { recursive: true })
 
   const browser = await launchBrowser()
   const page = await browser.newPage({ deviceScaleFactor: 2 })
@@ -115,7 +116,7 @@ async function main() {
             </style>
           </head>
           <body>
-          ${figure}
+            ${figure}
           </body>
         </html>
       `
