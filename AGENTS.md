@@ -199,7 +199,7 @@ Committed template: `infrastructure/.env.example`.
 
 - Cloudflare provider `~> 5`
 - Remote state: R2 via `backend "s3"` with `use_path_style = true`
-- Terraform `>= 1.11`; CI uses `1.15.5`
+- Terraform `>= 1.11`; CI uses `1.17.3`
 
 ### Modules (all under `infrastructure/cloudflare/`)
 
