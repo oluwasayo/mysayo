@@ -46,7 +46,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: '1.15.5'
+          terraform_version: '1.17.3'
 
       - name: Terraform init
         working-directory: infrastructure
@@ -91,7 +91,7 @@ jobs:
           script: |
             const fs = require('fs');
             const planOutput = fs.readFileSync('infrastructure/plan-filtered.txt', 'utf8');
-            if (/No changes\. Infrastructure is up-to-date\./.test(planOutput)) {
+            if (/No changes\. (Infrastructure is up-to-date|Your infrastructure matches the configuration)\./.test(planOutput)) {
               console.log('No infrastructure changes detected; skipping PR comment.');
               return;
             }
