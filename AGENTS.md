@@ -158,11 +158,14 @@ Root overrides that are still required replace an exact vulnerable transitive pi
 
 ```json
 "overrides": {
- "miniflare": { "ws": "8.23.1" }
+  "svgo": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0"
+  }
 }
 ```
 
-`satori` 0.64.3 pins `fflate@0.7.5` (GHSA-px8p-9vwx-vf98), so the `satori.fflate` override is gone. Do not blanket-override `fflate`; Vitest UI uses `0.8.3`. `miniflare` depends on `sharp@0.35.5` directly. Wrangler 4.170.0 still pulls `miniflare` with `ws@8.21.0` (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0). Keep the nested `ws` override until Wrangler is bumped to a release that pins `ws` >= 8.23.0 (4.171.0+). Do not blanket-override `ws`.
+`satori` 0.66.0 pins `fflate@0.7.5` (GHSA-px8p-9vwx-vf98), so the `satori.fflate` override is gone. Do not blanket-override `fflate`; Vitest UI uses `0.8.3`. `miniflare` depends on `sharp@0.35.5` directly. Wrangler 4.171.0+ pins `ws@8.23.1` (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0), so the nested `miniflare.ws` override is gone. Do not reintroduce it, and do not blanket-override `ws`. Astro 7.5.2 still depends on `svgo@^4.1.0`, which declares `css-select@^6` and `css-what@^7`. The three moderate `css-what` advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) are fixed only in `css-what@8.1.0`. Keep the nested `svgo` override until Astro's svgo range includes those versions. Do not blanket-override `css-what` or `css-select`. `npm audit fix --force` would install `astro@5.15.9`; do not take that downgrade.
 
 ---
 
@@ -280,7 +283,7 @@ These are different credentials with different scopes.
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 
-Wrangler version in CI: `4.170.0` (keep in sync with `code/app/web` devDependency).
+Wrangler version in CI: `4.174.0` (keep in sync with `code/app/web` devDependency).
 
 ### Clean script CI gate
 
