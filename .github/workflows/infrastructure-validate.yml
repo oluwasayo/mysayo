@@ -91,7 +91,7 @@ jobs:
           script: |
             const fs = require('fs');
             const planOutput = fs.readFileSync('infrastructure/plan-filtered.txt', 'utf8');
-            if (/No changes\. Infrastructure is up-to-date\./.test(planOutput)) {
+            if (/No changes\. (Infrastructure is up-to-date|Your infrastructure matches the configuration)\./.test(planOutput)) {
               console.log('No infrastructure changes detected; skipping PR comment.');
               return;
             }
