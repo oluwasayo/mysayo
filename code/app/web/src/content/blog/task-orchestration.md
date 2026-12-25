@@ -1,6 +1,6 @@
 ---
 
-title: 'Task Orchestration: A Tree of Tasks'
+title: 'Task Orchestration: A Tree Problem'
 description: 'Why durable task orchestration exists: when the thinking loop moves from the human to the server, request/response stops being enough.'
 slug: task-orchestration
 pubDate: 2026-12-13
