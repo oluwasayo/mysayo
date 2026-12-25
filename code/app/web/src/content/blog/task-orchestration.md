@@ -1089,7 +1089,7 @@ Once thinking runs on the server, **work is a tree**, and trees need a primitive
 
 ## The tables
 
-`queue_message` is one row per publish: the envelope, the wait, the dispatch lease, and the handler lease. Its primary key is `id`. `idempotency_key` on that row is only unique together with `message_type`, and that pair names one `id`. `idempotency` is a different table, one row per side-effect key: in progress while claimed, completed when `completed_at` is set. A root row points `metadata_root_message_id` at its own `id`. `handler_completed_at` is set when the handler returns; `subtree_completed_at` is set when that handler has returned and every direct child has `subtree_completed_at`. `delay_until_completed` waits on the target's `subtree_completed_at`. The envelope's `metadata.timestamp` is stamped when the message is enriched (and filled from `created_at` when reconstructing a row for SQS). It is not a separate column: Postgres `created_at` is the durable clock, so application clock drift does not impact the record.
+`queue_message` is one row per publish: the envelope, the wait, the dispatch lease, and the handler lease. Its primary key is `id`. `idempotency_key` on that row is only unique together with `message_type`, and that pair names one `id`. A root row points `metadata_root_message_id` at its own `id`. `handler_completed_at` is set when the handler returns; `subtree_completed_at` is set when that handler has returned and every direct child has `subtree_completed_at`. `delay_until_completed` waits on the target's `subtree_completed_at`. The envelope's `metadata.timestamp` is stamped when the message is enriched (and filled from `created_at` when reconstructing a row for SQS). It is not a separate column: Postgres `created_at` is the durable clock, so application clock drift does not impact the record.
 
 ```sql
 CREATE TABLE queue_message (
@@ -1195,7 +1195,11 @@ CREATE INDEX queue_message_undispatched_waiters
 CREATE INDEX queue_message_blob_storage_key
   ON queue_message (blob_storage_key)
   WHERE blob_storage_key IS NOT NULL;
+```
 
+`idempotency` is a different table, one row per side-effect key: in progress while claimed, completed when `completed_at` is set.
+
+```sql
 CREATE TABLE idempotency (
   id                 TEXT PRIMARY KEY, -- one email, one charge, one webhook
   claim_token        UUID,
