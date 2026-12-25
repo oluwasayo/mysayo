@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreBinaries": ["terraform"],
   "ignoreDependencies": [
-    "react-compiler-runtime"
+    "react-compiler-runtime",
+    "stylelint"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreWorkspaces": ["infrastructure"],
@@ -33,6 +34,13 @@
       "vite": {
         "config": ["astro.config.mjs", "vitest.config.js"]
       },
+      "vitest": {
+        "config": ["vitest.config.js"]
+      }
+    },
+    "code/app/server": {
+      "entry": ["src/**/*.ts", "!src/**/*.test.ts"],
+      "project": ["src/**/*.ts"],
       "vitest": {
         "config": ["vitest.config.js"]
       }

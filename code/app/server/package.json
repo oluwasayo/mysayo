@@ -1,8 +1,16 @@
 {
+  "dependencies": {
+    "better-drizzle": "0.3.0",
+    "drizzle-orm": "1.0.0-rc.4",
+    "pg": "8.23.1",
+    "zod": "4.4.3"
+  },
   "description": "Cloudflare edge functions and durable objects (placeholder)",
   "devDependencies": {
     "@types/node": "26.6.11",
-    "typescript": "7.0.2"
+    "@types/pg": "8.20.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "name": "server",
   "private": true,
@@ -11,6 +19,7 @@
     "fix": "npm run clean && tsc && npm run lint:fix",
     "lint": "biome check .",
     "lint:fix": "biome check . --write",
+    "test": "vitest run",
     "tsc": "tsc"
   },
   "type": "module",

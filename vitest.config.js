@@ -20,6 +20,13 @@ export default defineConfig({
           root: './code/app/web',
         },
       },
+      {
+        extends: './code/app/server/vitest.config.js',
+        test: {
+          name: 'server',
+          root: './code/app/server',
+        },
+      },
     ],
   },
 })

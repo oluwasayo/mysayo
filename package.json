@@ -5,6 +5,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "knip": "6.50.0",
     "npm-check-updates": "23.1.1",
+    "stylelint": "18.2.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
@@ -38,6 +39,7 @@
     "rasterize": "npm run rasterize -w web --",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:server": "vitest run --project server",
     "test:shared": "vitest run --project shared",
     "test:web": "vitest run --project web"
   },
