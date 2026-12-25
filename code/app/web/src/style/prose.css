@@ -15,6 +15,7 @@
   margin-bottom: 0.6em;
   font-size: var(--step-3);
   font-weight: 600;
+  scroll-margin-top: 1.5rem;
 }
 
 /* Editorial drafting ruler — partial baseline + corner tick (see building-mysayo essay). */
@@ -102,6 +103,7 @@
   margin-bottom: 0.5em;
   font-size: var(--step-2);
   font-weight: 600;
+  scroll-margin-top: 1.5rem;
 }
 
 .prose h2 + p,
@@ -152,8 +154,9 @@
   margin-bottom: 0;
 }
 
-/* Collapsible callouts (<details class="callout">): optional forks, design notes, caveats.
-   Native <details>/<summary> — no JavaScript. Collapsed by default; add `open` to expand. */
+/* Callouts (.callout): shared box for asides.
+   - Collapsible: <details class="callout"> with <summary> (collapsed by default).
+   - Always-visible: <aside class="callout"> with body content only (no summary). */
 .prose .callout {
   margin: 2em 0;
   padding: 0 1.3rem;
@@ -195,6 +198,7 @@
   transform: rotate(90deg);
 }
 
+.prose .callout > :first-child:not(summary),
 .prose .callout > summary + * {
   margin-top: 1.15rem;
 }
