@@ -15,6 +15,7 @@
   margin-bottom: 0.6em;
   font-size: var(--step-3);
   font-weight: 600;
+  scroll-margin-top: 1.5rem;
 }
 
 /* Editorial drafting ruler — partial baseline + corner tick (see building-mysayo essay). */
@@ -102,6 +103,7 @@
   margin-bottom: 0.5em;
   font-size: var(--step-2);
   font-weight: 600;
+  scroll-margin-top: 1.5rem;
 }
 
 .prose h2 + p,

@@ -1,8 +1,10 @@
 ---
-import Layout from '@/layout/Layout.astro'
+import ArticleToc from '@/component/ArticleToc.astro'
 import PostTags from '@/component/PostTags.astro'
+import Layout from '@/layout/Layout.astro'
 import { formatDate, toISODate } from '@/lib/date'
 import { getPostSlug, getPublishedPosts } from '@/lib/post'
+import { articleToc, tocLinkCount } from '@/lib/toc'
 import { blogPostSourceUrl, siteUrl, xDiscussUrl } from '@shared/lib/site'
 import '@/style/prose.css'
 import { render } from 'astro:content'
@@ -24,9 +26,11 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props
-const { Content } = await render(post)
+const { Content, headings } = await render(post)
 const { description, pubDate, tags, title, updatedDate } = post.data
 const postUrl = new URL(Astro.url.pathname, siteUrl).href
+const toc = articleToc(headings)
+const showToc = tocLinkCount(toc) >= 2
 
 const postStyleHref = postStyleUrls[`../../content/blog/${post.id}.css`]
 const styles = postStyleHref ? [postStyleHref] : []
@@ -41,8 +45,8 @@ const styles = postStyleHref ? [postStyleHref] : []
   styles={styles}
 >
 
-  <article class="wrap wrap-text">
-    <header class="article__header">
+  <article class:list={['wrap', 'wrap-text', showToc && 'article--with-toc']}>
+    <header class="article__header" id="article-top">
       <p class="eyebrow">Writing</p>
       <h1 class="article__title">{title}</h1>
       <div class="article__meta">
@@ -77,6 +81,8 @@ const styles = postStyleHref ? [postStyleHref] : []
       </div>
       <PostTags tags={tags} />
     </header>
+
+    {showToc && <ArticleToc items={toc} title={title} />}
 
     <div class="prose">
       <Content />
