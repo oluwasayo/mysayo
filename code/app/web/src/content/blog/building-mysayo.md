@@ -156,7 +156,7 @@ I built this in Cursor with an AI agent. It's quick at the mechanical work (scaf
 
 The same loop covers the front-end. For typography, the galaxy-brain grid, and the syntax colours, I point at [Linear Now](https://linear.app/now), the [Vercel blog](https://vercel.com/blog), or the [Cursor blog](https://cursor.com/blog), say "more like this," and iterate until it feels right.
 
-<h2 class="prose-heading-ruler">A flat <span class="prose-heading-ruler__mark">design system<span class="prose-heading-ruler__tick" aria-hidden="true"></span><span class="prose-heading-ruler__tail" aria-hidden="true"></span></span></h2>
+## A flat <span class="prose-heading-ruler__mark">design system<span class="prose-heading-ruler__tick" aria-hidden="true"></span><span class="prose-heading-ruler__tail" aria-hidden="true"></span></span>
 
 The UI is a hand-rolled design system: CSS custom properties, semantic markup, no border radius, mobile-first layout. For a mostly-static site whose only interactivity is a theme toggle, that keeps the JavaScript surface tiny and the markup honest.
 
@@ -172,7 +172,7 @@ The expanding-brain grid above is a **2×4 CSS grid** (step labels on the left, 
 
 Reading measure is intentionally wider than the default (~50rem for the essay column). A small `-webkit-font-smoothing: antialiased` on `body` lightens the apparent weight without dropping to a thin 300 that would wash out on light backgrounds. Details, but you notice them over a long post.
 
-<h2>Light, dark, and <span class="accent-text">orange</span></h2>
+## Light, dark, and <span class="accent-text">orange</span>
 
 The theme lives in **`data-theme` on `<html>`**, with values `system` (the default), `light`, or `dark`, set before first paint by an inline script in `BaseHead.astro`. That avoids the [flash of wrong-theme content](https://css-tricks.com/flash-of-inaccurate-color-theme-fart/). The script reads `localStorage` when it can, defaults to **system** when nothing is stored, and the React theme toggle cycles through all three preferences.
 
