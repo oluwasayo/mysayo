@@ -1509,6 +1509,8 @@ Assert parked work on the message row (`metadata_attempts` bumped, a `delay_unti
 
 Await the transaction that published before consuming, because the send happens in its `afterCommit`. Prefer `Promise.allSettled` outcomes and database facts over "the consumer promise rejected." Keep a few `test/*` message types registered even in production builds so LocalStack exercises the real registry path. These tests cover the SQS API, the envelope, the processor, and the database. They cannot show how AWS behaves under load: how fast Lambda adds pollers, when a batch closes early at 6 MB, how fair queues reorder a backlog, or when RDS Proxy pins a session.
 
+The SQL in this essay has a suite of its own. The [proofs and load test](https://gist.github.com/oluwasayo/36332a57ad12fbbf60130ac1990464e6) read it straight from the essay's source and run it on PostgreSQL 19 and 18: every interleaving of the fan-in races, the deadlocks described above, and a soak of 1,500 messages with duplicates, retries, and expired leases.
+
 ## Putting the story together
 
 A production brief compile, or any agent-style pipeline, ends up looking like this:
