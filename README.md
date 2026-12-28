@@ -72,7 +72,6 @@ mysayo/
 │   │   ├── web/          # Astro 7 site — primary application
 │   │   ├── shared/       # Shared constants/types (e.g. siteName)
 │   │   └── server/       # Placeholder for future Cloudflare Workers / DO
-│   ├── bin/              # Ops scripts (Terraform plan filter)
 │   └── doc/              # Placeholder for doc tooling
 ├── infrastructure/       # Terraform — Cloudflare DNS, Pages, zone settings, R2 state
 ├── .github/workflows/    # CI: validate on PR, deploy on main
@@ -292,7 +291,7 @@ R2 credentials for state are separate **R2 API tokens** scoped to the terraform 
 | --- | --- | --- |
 | `web-validate.yml` | PR → `main` (web paths) | Lint, typecheck, knip, build, browser tests; PR preview deploy |
 | `web-deploy.yml` | Push → `main` (web paths) | Same checks, then production Pages deploy |
-| `infrastructure-validate.yml` | PR → `main` (infra paths) | `terraform fmt`, validate, plan; posts filtered plan to PR |
+| `infrastructure-validate.yml` | PR → `main` (infra paths) | `terraform fmt`, validate, plan; comments the plan on the PR when it has changes |
 | `infrastructure-deploy.yml` | Push → `main` (infra paths) | Plan + auto-apply |
 
 Production site: **https://mysayo.com**  

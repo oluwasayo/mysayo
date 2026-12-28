@@ -49,7 +49,6 @@ Apply code and config changes **implied by the release notes first**, then bump 
    ncu --dry-run --removeRange --cooldown 5 --cwd code/app/shared
    ncu --dry-run --removeRange --cooldown 5 --cwd code/app/web
    ncu --dry-run --removeRange --cooldown 5 --cwd code/doc
-   ncu --dry-run --removeRange --cooldown 5 --cwd code/bin
    ncu --dry-run --removeRange --cooldown 5
    ```
 
@@ -80,7 +79,7 @@ npm run fix
 ### npm rules for this repo
 
 - Keep **exact versions** in every `package.json` — no carets from `ncu` (`--removeRange` handles this).
-- Keep the `satori.fflate` override in root `package.json` until satori pins a patched `fflate`. `miniflare` now depends on `sharp@0.35.5` directly, so do not reintroduce a `miniflare.sharp` override. Do not reintroduce `vite`, `@vitejs/plugin-react`, or `playwright` overrides; the exact direct dependencies already satisfy every consumer.
+- `satori` 0.64.3 pins `fflate@0.7.5`. Do not reintroduce a `satori.fflate` override, and do not blanket-override `fflate` (Vitest UI uses `0.8.3`). `miniflare` depends on `sharp@0.35.5` directly, so do not reintroduce a `miniflare.sharp` override. Keep the nested `miniflare.ws` override at `8.23.1` until Wrangler pins `ws` >= 8.23.0 (4.171.0+); do not blanket-override `ws`. Do not reintroduce `vite`, `@vitejs/plugin-react`, or `playwright` overrides; the exact direct dependencies already satisfy every consumer.
 - If **Wrangler** changes in `code/app/web`, sync `wranglerVersion` in `.github/workflows/web-deploy.yml` and `.github/workflows/web-validate.yml` (keep in sync with the web devDependency).
 - After **major** upgrades called out in release notes, explicitly verify:
   1. `npm run build -w web`
@@ -103,8 +102,8 @@ Inventory every third-party action in `.github/workflows/` (pinned SHA + `# vX.Y
 | `web-checks-reusable.yml` | `actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/upload-artifact` |
 | `web-validate.yml` | above + `mshick/add-pr-comment`, `cloudflare/wrangler-action` |
 | `web-deploy.yml` | checkout, setup-node, `cloudflare/wrangler-action` |
-| `infrastructure-validate.yml` | checkout, setup-node, `hashicorp/setup-terraform`, upload-artifact, `actions/github-script` |
-| `infrastructure-deploy.yml` | checkout, setup-node, `hashicorp/setup-terraform` |
+| `infrastructure-validate.yml` | checkout, `hashicorp/setup-terraform`, upload-artifact, `actions/github-script` |
+| `infrastructure-deploy.yml` | checkout, `hashicorp/setup-terraform` |
 
 For each action with a newer release:
 
@@ -194,10 +193,9 @@ When **credentials are available** (local machine with `infrastructure/.env` / 1
 ./tf.sh validate
 ./tf.sh plan -out=tfplan
 ./tf.sh show -no-color tfplan > infrastructure/plan.txt
-npm run filter-terraform-plan -- --input infrastructure/plan.txt --output infrastructure/plan-filtered.txt --ci
 ```
 
-Review filtered plan output locally before committing a major bump. Never commit `tfplan`, `.env`, or `backend.hcl`.
+Review `infrastructure/plan.txt` locally before committing a major bump. Never commit `tfplan`, `.env`, or `backend.hcl`.
 
 Also refresh as needed:
 
@@ -222,7 +220,7 @@ When credential-unavailable:
 1. Commit lockfile + HCL changes (fmt-clean, validate if you could run it).
 2. Open or update the PR — do **not** wait for a local plan.
 3. Run **`/loop-on-ci`** after push — wait for CI green and triage failures.
-4. Inspect the **latest** `Infrastructure Validation Complete` PR comment posted by `.github/workflows/infrastructure-validate.yml` (each push adds a new comment; ignore older ones). If no comment appears and the job logged *No infrastructure changes detected*, the plan was empty.
+4. Inspect the **latest** `Infrastructure Validation Complete` PR comment posted by `.github/workflows/infrastructure-validate.yml` (each push whose plan has changes adds a new comment; ignore older ones). If the latest run added no comment and its job logged *No infrastructure changes detected*, the plan was empty.
 5. Use that CI plan as the gate for major bumps and unexpected destroys — same rules as § 3b step 5, but judged from the PR comment.
 
 If CI plan shows unexpected destroys, fix the branch and loop again. Do not merge-ready a major provider bump until CI plan looks safe.
@@ -232,7 +230,7 @@ If CI plan shows unexpected destroys, fix the branch and loop again. Do not merg
 - Do **not** add providers or cloud resources outside project policy (today: **Cloudflare only** — no AWS).
 - Do **not** regress bootstrap patterns documented in `AGENTS.md` (e.g. Wrangler-first Pages project, import before apply).
 - After provider bumps, confirm the CI plan matches release-note expectations — defer bumps that introduce unexplained recurring diffs on managed resources (see Pages bootstrap in `AGENTS.md`).
-- Review filtered plan output for unexpected destroys on any managed resource — locally or from the latest **`Infrastructure Validation Complete`** PR comment.
+- Review plan output for unexpected destroys on any managed resource — locally or from the latest **`Infrastructure Validation Complete`** PR comment.
 
 ---
 

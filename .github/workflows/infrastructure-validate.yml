@@ -33,16 +33,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: npm
-          cache-dependency-path: package-lock.json
-          node-version: 26
-
-      - name: Install dependencies
-        run: npm ci
-
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
@@ -82,16 +72,13 @@ jobs:
         working-directory: infrastructure
         run: terraform show -no-color tfplan > plan.txt
 
-      - name: Filter plan output
-        run: npm run filter-terraform-plan -- --input infrastructure/plan.txt --output infrastructure/plan-filtered.txt --ci
-
       - name: Comment PR with plan
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require('fs');
-            const planOutput = fs.readFileSync('infrastructure/plan-filtered.txt', 'utf8');
-            if (/No changes\. Infrastructure is up-to-date\./.test(planOutput)) {
+            const planOutput = fs.readFileSync('infrastructure/plan.txt', 'utf8');
+            if (/No changes\. Your infrastructure matches the configuration\./.test(planOutput)) {
               console.log('No infrastructure changes detected; skipping PR comment.');
               return;
             }

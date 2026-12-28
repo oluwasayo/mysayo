@@ -124,7 +124,6 @@
     },
     {
       "includes": [
-        "code/bin/src/**/*.ts",
         "code/doc/src/cli.ts",
         "code/app/web/script/**/*.ts"
       ],

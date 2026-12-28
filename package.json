@@ -1,36 +1,33 @@
 {
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@types/node": "26.6.10",
+    "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
-    "knip": "6.48.0",
+    "knip": "6.50.0",
     "npm-check-updates": "23.1.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
   "name": "mysayo-monorepo",
   "overrides": {
-    "satori": {
-      "fflate": "0.7.5"
+    "miniflare": {
+      "ws": "8.23.1"
     }
   },
   "private": true,
   "scripts": {
-    "bump-deps": "ncu -u --removeRange --cooldown 5 --cwd code/app/server && ncu -u --removeRange --cooldown 5 --cwd code/app/shared && ncu -u --removeRange --cooldown 5 --cwd code/app/web && ncu -u --removeRange --cooldown 5 --cwd code/doc && ncu -u --removeRange --cooldown 5 --cwd code/bin && ncu -u --removeRange --cooldown 5",
+    "bump-deps": "ncu -u --removeRange --cooldown 5 --cwd code/app/server && ncu -u --removeRange --cooldown 5 --cwd code/app/shared && ncu -u --removeRange --cooldown 5 --cwd code/app/web && ncu -u --removeRange --cooldown 5 --cwd code/doc && ncu -u --removeRange --cooldown 5",
     "clean": "npm run clean --workspaces --if-present",
     "deploy:web": "npm run deploy -w web",
     "dev": "npm run dev:web",
     "dev:web": "npm run dev:web -w web",
-    "filter-terraform-plan": "npm run filter-terraform-plan -w bin --",
     "fix": "npm run fix --workspaces --if-present && npm run knip && terraform -chdir=infrastructure fmt -recursive",
-    "fix:bin": "npm run fix -w bin && npm run knip",
     "fix:doc": "npm run fix -w doc && npm run knip",
     "fix:server": "npm run fix -w server && npm run knip",
     "fix:shared": "npm run fix -w shared && npm run knip",
     "fix:web": "npm run fix -w web && npm run knip",
     "knip": "knip",
     "lint": "npm run lint --workspaces --if-present",
-    "lint:bin": "npm run lint -w bin",
     "lint:doc": "npm run lint -w doc",
     "lint:server": "npm run lint -w server",
     "lint:shared": "npm run lint -w shared",
@@ -44,7 +41,6 @@
   "type": "module",
   "workspaces": [
     "code/app/*",
-    "code/bin",
     "code/doc"
   ]
 }
