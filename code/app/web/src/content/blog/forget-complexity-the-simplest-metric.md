@@ -85,7 +85,7 @@ While both metrics are useful, focusing on absolute throughput highlights team c
 
 _My team's throughput for Q4 2024 with 5 engineers. No crunches, no weekend work._
 
-# **Caveats**
+## Caveats
 
 While pull request throughput can be a valuable metric, there are important limitations to consider:
 
@@ -101,7 +101,7 @@ While pull request throughput can be a valuable metric, there are important limi
 4.  **Inappropriate for Individual Judgments**
     While PR throughput can be an excellent tool for coaching and supporting individuals in improving their work processes, it should never be used to judge or rank individuals. Doing so can damage trust, encourage unhealthy competition, and lead to counterproductive behaviors. Metrics should focus on fostering collaboration and collective success, not creating an atmosphere of scrutiny or fear.
 
-# **Conclusion**
+## Conclusion
 
 While there are valid concerns about using pull request throughput as a metric, many of these issues can be mitigated with thoughtful practices and leadership engagement. When implemented correctly, tracking PR throughput provides a clear and actionable measure of a team’s velocity, enabling insights into the pace of product evolution.
 

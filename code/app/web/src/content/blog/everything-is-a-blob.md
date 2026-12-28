@@ -17,9 +17,13 @@ tags:
 
 Every web product accumulates blobs: profile pictures, brand assets, uploaded documents, generated reports, rendered videos, inbound email attachments, and webhook payloads too large for the queue. Most codebases treat each of these as its own little feature. There is an avatar endpoint here, an attachments table there, and a one-off S3 call in a worker somewhere else. Six months in, there are five upload paths, five validation schemes, five ways to leak storage, and nobody can answer the question of what files the company actually has.
 
-I think about this differently. Files deserve a **primitive**: one small, boring abstraction that sits beneath every feature, the same way a database connection pool sits beneath every query. I've designed, built, and currently operate a system very close to the one described here in production, so this isn't hypothetical. That said, this essay is about how I reason about the design, not a tour of any particular implementation.
+I think about this differently. Files deserve a **primitive**: one small, boring abstraction that sits beneath every feature, the same way a database connection pool sits beneath every query. I've designed, built, and operated similar systems in production, so this isn't hypothetical. That said, this essay is about how I reason about the design, not a tour of any particular implementation.
+
+<aside class="callout">
 
 One note before we start: the examples use S3 for object storage, Postgres (PostgreSQL) with foreign keys for the registry, EventBridge for scheduled work, Terraform for infrastructure, and TypeScript as the programming language. None of those choices are essential to the design. Any object store with the same capabilities (GCS, Azure Blob, Cloudflare R2, or even a directory on disk for a small deployment) can sit behind the store interface. Any scheduler can run the sweepers. Any relational database with foreign keys can hold the registry. Any IaC system, or no IaC at all, can provision the pieces. The design is the primitive; the examples are just one way to realize it.
+
+</aside>
 
 The workload is narrower than "all large data." This primitive is for file-like values that are written once, referenced from product data, served many times, and eventually deleted: uploads, generated artifacts, inbound attachments, exported reports, and offloaded queue payloads. It is **not** a database, a log store, or a block device. If you need to patch byte ranges, append diffs to a large object, run concurrent writers against segments, or query inside the payload, use a storage model built around chunks, deltas, tables, or streams. Here, the unit of change is the whole blob: new bytes mean a new key.
 
@@ -72,7 +76,7 @@ type BlobStore = {
 }
 ```
 
-That's the entire interface. There's no `uploadAvatar` and no `attachReport`. Features compose the primitive instead of wrapping the SDK themselves, and the payoff compounds in a way that's hard to appreciate until you've lived it. The same primitive can carry user uploads, generated artifacts, and email attachments. If your message queue offloads large bodies, it can even carry queue messages transparently, with consumers never knowing the difference. That last case reveals what the primitive really is: not a file-upload helper but storage infrastructure, and infrastructure code uses it as happily as product code does.
+That's the entire interface. There's no `uploadAvatar` and no `attachReport`. Features compose the primitive instead of wrapping the SDK themselves, and the payoff compounds in a way that's hard to appreciate until you've lived it. The same primitive can carry user uploads, generated artifacts, and email attachments. If your [message queue offloads large bodies](/writing/task-orchestration), it can even carry queue messages transparently, with consumers never knowing the difference. That last case reveals what the primitive really is: not a file-upload helper but storage infrastructure, and infrastructure code uses it as happily as product code does.
 
 On the frontend the effect is one uploader component. A new feature that needs files picks a `PublicStorageDirectory` from the enum (defined in the next section), sets its size and type limits, presigns and PUTs, then hands the returned key to a feature mutation that adopts it. There are no new endpoints, no new validation code, and no new URL scheme. This is what adding file upload to a feature looks like in its entirety:
 
@@ -141,6 +145,7 @@ const PrivateStorageDirectory = z.enum([
   'GENERATED_REPORTS',
   'EXPORT_DOWNLOADS',
   'LARGE_QUEUE_PAYLOADS',
+  'OUTBOX_QUEUE_PAYLOADS',
   'EPHEMERAL_PREVIEWS',
 ])
 type PrivateStorageDirectory = z.infer<typeof PrivateStorageDirectory>
@@ -239,6 +244,9 @@ CREATE TABLE account (
   -- ...
   avatar_blob_key TEXT REFERENCES blob (id) -- ON DELETE NO ACTION (the default)
 );
+
+-- Outbox-backed large queue bodies use the same pattern:
+-- queue_message.blob_storage_key REFERENCES blob (id). See /writing/task-orchestration.
 ```
 
 Pair the timestamps for audit: `committed_at - created_at` is mint-to-commit latency; rows stuck in `PENDING` show up when `updated_at` still hugs `created_at`.
@@ -429,7 +437,7 @@ One aside worth a sentence: S3 has been strongly read-after-write consistent sin
 
 ## One bucket, many directories
 
-I use a single bucket per environment, with the key's directory segment (a `StorageDirectory` value) as the organizing principle. Some values are **public** in the narrow sense that authenticated clients may request presigned writes into them (`AVATARS/`, `ATTACHMENTS/`); others are **private** and writable only by server code (the rest of the enum: `GENERATED_REPORTS/`, `EXPORT_DOWNLOADS/`, `LARGE_QUEUE_PAYLOADS/`, `EPHEMERAL_PREVIEWS/`). The distinction is enforced at the API layer: the presign endpoint accepts `PublicStorageDirectory` while `BlobStore` uses the full `StorageDirectory` union.
+I use a single bucket per environment, with the key's directory segment (a `StorageDirectory` value) as the organizing principle. Some values are **public** in the narrow sense that authenticated clients may request presigned writes into them (`AVATARS/`, `ATTACHMENTS/`); others are **private** and writable only by server code (the rest of the enum: `GENERATED_REPORTS/`, `EXPORT_DOWNLOADS/`, `LARGE_QUEUE_PAYLOADS/`, `OUTBOX_QUEUE_PAYLOADS/`, `EPHEMERAL_PREVIEWS/`). The distinction is enforced at the API layer: the presign endpoint accepts `PublicStorageDirectory` while `BlobStore` uses the full `StorageDirectory` union.
 
 A common misconception is that a single bucket means one-size-fits-all object management. It doesn't. S3 lifecycle rules filter by prefix, so the directory convention is exactly the right place to attach per-class policies:
 
@@ -468,29 +476,32 @@ resource "aws_s3_bucket_lifecycle_configuration" "blobs" {
 What a single bucket genuinely costs you is at the bucket level: one default encryption configuration, one replication policy, one Object Lock setting, and a shared blast radius, since an IAM principal with object access to the bucket can reach every prefix. Those are real trade-offs and worth acknowledging. Lifecycle isn't one of them.
 
 <figure class="blob-diagram">
-<svg viewBox="0 0 720 400" role="img" aria-labelledby="d3-title d3-desc">
+<svg viewBox="0 0 720 446" role="img" aria-labelledby="d3-title d3-desc">
 <title id="d3-title">One bucket, logical directories, retention tiers</title>
-<desc id="d3-desc">A single bucket contains directory prefixes. Public prefixes accept client presigned writes; private prefixes are server-only. Each prefix carries its own retention policy: keep forever, tier to cheaper storage, expire by lifecycle rule, or sweep by cron.</desc>
+<desc id="d3-desc">A single bucket contains directory prefixes. Public prefixes accept client presigned writes; private prefixes are server-only. Each prefix carries its own retention policy: keep forever, tier to cheaper storage, expire by lifecycle rule, sweep by cron, or keep until the queue_message row that owns the payload is deleted.</desc>
 <defs><filter id="rgh-b3" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/></filter></defs>
 <g class="d-ink" filter="url(#rgh-b3)">
-<rect x="40" y="46" width="404" height="330"/>
-<rect x="64" y="70" width="284" height="34"/>
-<rect x="64" y="116" width="284" height="34"/>
+<rect x="40" y="46" width="404" height="384"/>
+<rect x="64" y="70" width="352" height="34"/>
+<rect x="64" y="116" width="352" height="34"/>
 <line class="d-dash d-muted-ink" x1="56" y1="162" x2="432" y2="162"/>
-<rect x="64" y="200" width="284" height="34"/>
-<rect x="64" y="246" width="284" height="34"/>
-<rect x="64" y="292" width="284" height="34"/>
-<rect x="64" y="338" width="284" height="34"/>
-<path d="M466 100 L 356 96"/>
-<path d="M356 96 l 12 -5 m -12 5 l 12 6"/>
-<path d="M466 218 L 356 219"/>
-<path d="M356 219 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 264 L 356 265"/>
-<path class="d-accent" d="M356 265 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 310 L 356 311"/>
-<path class="d-accent" d="M356 311 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 356 L 356 357"/>
-<path class="d-accent" d="M356 357 l 12 -6 m -12 6 l 12 6"/>
+<rect x="64" y="200" width="352" height="34"/>
+<rect x="64" y="246" width="352" height="34"/>
+<rect x="64" y="292" width="352" height="34"/>
+<rect x="64" y="338" width="352" height="34"/>
+<rect x="64" y="384" width="352" height="34"/>
+<path d="M466 100 L 424 96"/>
+<path d="M424 96 l 12 -5 m -12 5 l 12 6"/>
+<path d="M466 218 L 424 219"/>
+<path d="M424 219 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 264 L 424 265"/>
+<path class="d-accent" d="M424 265 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 310 L 424 311"/>
+<path class="d-accent" d="M424 311 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 356 L 424 357"/>
+<path class="d-accent" d="M424 357 l 12 -6 m -12 6 l 12 6"/>
+<path d="M466 402 L 424 403"/>
+<path d="M424 403 l 12 -6 m -12 6 l 12 6"/>
 </g>
 <text x="48" y="38" class="d-t-muted">one bucket per environment</text>
 <text x="76" y="93">AVATARS/</text>
@@ -500,12 +511,14 @@ What a single bucket genuinely costs you is at the bucket level: one default enc
 <text x="76" y="269">EXPORT_DOWNLOADS/</text>
 <text x="76" y="315">EPHEMERAL_PREVIEWS/</text>
 <text x="76" y="361">LARGE_QUEUE_PAYLOADS/</text>
+<text x="76" y="407">OUTBOX_QUEUE_PAYLOADS/</text>
 <text x="474" y="96" class="d-t-muted">keep forever · presign target</text>
 <text x="474" y="140" class="d-t-muted">keep forever · presign target</text>
 <text x="474" y="214" class="d-t-muted">cheaper storage at 30 d</text>
 <text x="474" y="260" class="d-t-accent">lifecycle: expire in 1 day</text>
 <text x="474" y="306" class="d-t-accent">swept by cron in minutes</text>
 <text x="474" y="352" class="d-t-accent">expire in 15 d (outlives DLQ)</text>
+<text x="474" y="398" class="d-t-muted">kept until its row is deleted</text>
 </svg>
 <figcaption>The directory prefix is where a retention policy attaches. Same bucket, different lifetimes.</figcaption>
 </figure>
@@ -514,8 +527,8 @@ What a single bucket genuinely costs you is at the bucket level: one default enc
 
 Once you see prefixes as the place where policies attach, blob lifetime stops being an afterthought and becomes a **tier you choose per directory**:
 
-- **Permanent** (`AVATARS/`, `ATTACHMENTS/`): lives until something deliberately deletes it.
-- **Day-ephemeral** (`EXPORT_DOWNLOADS/`): anything you're happy to keep for a day gets a one-line lifecycle rule and zero operational machinery. A generated "download your report" file is the poster child. It's fetched within minutes of being requested and expired by the platform within a day, with no cron, no code, and no failure mode to monitor. Know the granularity though: lifecycle expiration is day-level at minimum and asynchronous, so it won't delete something five minutes after creation. And size the window against the slowest consumer, not the typical one. Payloads too large for SQS are the trap here: the message body carries a blob key, not the bytes, and messages normally process in minutes, but one can sit in a dead-letter queue for days before someone redrives it, and a redriven message whose payload has expired is data loss. That's why `LARGE_QUEUE_PAYLOADS/` above expires at 15 days, one day past the queue's maximum retention, rather than 1. (One honest caveat: redriving re-enqueues the message and resets its retention clock, so even 15 days assumes redriven messages are processed promptly.)
+- **Permanent** (`AVATARS/`, `ATTACHMENTS/`, `OUTBOX_QUEUE_PAYLOADS/`): lives until something deliberately deletes it. An outbox payload belongs to the `queue_message` row that points at it, so it goes only after that row does.
+- **Day-ephemeral** (`EXPORT_DOWNLOADS/`): anything you're happy to keep for a day gets a one-line lifecycle rule and zero operational machinery. A generated "download your report" file is the poster child. It's fetched within minutes of being requested and expired by the platform within a day, with no cron, no code, and no failure mode to monitor. Know the granularity though: lifecycle expiration is day-level at minimum and asynchronous, so it won't delete something five minutes after creation. And size the window against the slowest consumer, not the typical one. Payloads too large for SQS are the trap here when there is **no durable row** holding the key: the message body carries a blob key, not the bytes, and a message can sit in a dead-letter queue for days before someone redrives it. That's why `LARGE_QUEUE_PAYLOADS/` above expires at 15 days, one day past the queue's maximum retention, rather than 1 — for the no-row ingress path. (One honest caveat: redriving re-enqueues the message and resets its retention clock, so even 15 days assumes redriven messages are processed promptly.) Outbox-backed bodies are different: they live under `OUTBOX_QUEUE_PAYLOADS/` with no object expiration. [The message framework](/writing/task-orchestration) stores `queue_message.blob_storage_key` as a real foreign key and marks those blobs durable, so they are [collected](#collecting-garbage-without-losing-data) only after that row is gone. A failed outbox insert leaves an unreferenced `PENDING` row that the abandoned-upload sweeper reaps.
 - **Minute-ephemeral** (`EPHEMERAL_PREVIEWS/`): a short-lived preview that should vanish shortly after it's shown. Sub-day TTLs need application help, either deletion on interaction (the next preview deletes the last) or a small scheduled sweeper that reaps the prefix by object age.
 
 Three retention tiers, one bucket, one primitive. This framing matters when we get to garbage collection: an entire class of would-be garbage never becomes the collector's problem because the platform expires it first.
@@ -698,7 +711,7 @@ test('every blob_key foreign key column has a GC outbox trigger', async () => {
         SELECT 1 FROM pg_trigger t
         WHERE t.tgrelid = c.conrelid
           AND NOT t.tgisinternal
-          AND pg_get_triggerdef(t.oid) ~* 'AFTER UPDATE.*OR DELETE'
+          AND pg_get_triggerdef(t.oid) ~* 'AFTER DELETE OR UPDATE OF'
           AND pg_get_triggerdef(t.oid) LIKE
             '%enqueue_blob_gc_candidate(''' || a.attname || ''')%'
       )
@@ -762,7 +775,7 @@ When you add `account.avatar_blob_key REFERENCES blob (id)`, the migration runs 
 
 With the machinery in place, every source of garbage maps onto something we have already built:
 
-1. **Ephemeral blobs** never reach the collector. They're marked `durability = 'EPHEMERAL'`, they live under their own prefixes, and the retention tiers from earlier (lifecycle rules or the minute-sweeper) expire them. The collector explicitly skips them so the two systems never fight: `collectCandidate`'s `DELETE … AND durability = 'DURABLE'` matches zero rows for an ephemeral key, and the worker must treat **zero rows deleted** as a skip, not a success. Without that check, Postgres would happily complete the no-op `DELETE` and the code would still call `store.delete`, destroying an object whose registry row survives. Their registry rows carry `delete_after`, stamped at write or presign time when durability is `EPHEMERAL`, and a row reaper deletes rows past that timestamp, mirroring the lifecycle rule that removed the objects. This way a high-volume prefix like `LARGE_QUEUE_PAYLOADS/` doesn't pile up dangling rows for reconciliation to find.
+1. **Ephemeral blobs** never reach the collector. They're marked `durability = 'EPHEMERAL'`, they live under their own prefixes, and the retention tiers from earlier (lifecycle rules or the minute-sweeper) expire them. The collector explicitly skips them so the two systems never fight: `collectCandidate`'s `DELETE … AND durability = 'DURABLE'` matches zero rows for an ephemeral key, and the worker must treat **zero rows deleted** as a skip, not a success. Without that check, Postgres would happily complete the no-op `DELETE` and the code would still call `store.delete`, destroying an object whose registry row survives. Their registry rows carry `delete_after`, stamped at write or presign time when durability is `EPHEMERAL`, and a row reaper deletes rows past that timestamp, mirroring the lifecycle rule that removed the objects. This way a high-volume ephemeral prefix (no-row queue payloads, day-exports) doesn't pile up dangling rows for reconciliation to find. Outbox-backed `OUTBOX_QUEUE_PAYLOADS/` writes that carry a `queue_message.blob_storage_key` foreign key are durable instead, and follow the collector path below.
 2. **Abandoned uploads** are a query, not a mystery, thanks to `PENDING`:
 
 ```ts
