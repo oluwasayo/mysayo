@@ -49,7 +49,6 @@ override.tf.json
 terraform.rc
 tfplan
 plan.txt
-plan-filtered.txt
 infrastructure/backend.hcl
 
 **/.env
