@@ -147,7 +147,7 @@ async function main() {
       buildingMysayo.includes('href="#a-flat-design-system"') &&
       buildingMysayo.includes('id="light-dark-and-orange"') &&
       buildingMysayo.includes('href="#light-dark-and-orange"'),
-    'Building mysayo TOC should include the raw HTML section headings',
+    'Building mysayo TOC should include the headings with inline markup',
   )
 
   const compilers = await read(

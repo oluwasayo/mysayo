@@ -598,6 +598,8 @@ const BaseMessage = z.object({
     // blast radius, log aggregation, etc.
   }),
   metadata: z.object({
+    // Not z.uuidv7(): a body that never parsed is stored under its
+    // SQS id (Act VIII), and that id is not a v7.
     messageId: z.uuid(),
     rootMessageId: z.uuid(),
     parentMessageId: z.uuid().optional(),

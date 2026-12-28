@@ -43,6 +43,11 @@ const { items, title } = Astro.props
       }
     </ol>
   </details>
+  {/* Close it on narrow screens before first paint, or the article jumps up. */}
+  <script is:inline>
+    document.currentScript.previousElementSibling.open =
+      window.matchMedia('(width >= 72rem)').matches
+  </script>
 </nav>
 
 <script>
@@ -59,29 +64,45 @@ const { items, title } = Astro.props
       disclosure.open = desktop.matches
     }
 
-    const setCurrent = (id: string | null) => {
-      for (const link of links) {
-        const current = id !== null && link.hash === `#${id}`
-        if (current) {
-          link.setAttribute('aria-current', 'location')
-        } else {
-          link.removeAttribute('aria-current')
-        }
+    // Scrolls the outline only: scrollIntoView would move the page on phones.
+    const keepInView = (link: HTMLElement) => {
+      const margin = 48
+      const { bottom, top } = link.getBoundingClientRect()
+      const frame = toc.getBoundingClientRect()
+      if (top - margin < frame.top) {
+        toc.scrollTop -= frame.top - top + margin
+      } else if (bottom + margin > frame.bottom) {
+        toc.scrollTop += bottom + margin - frame.bottom
+      }
+    }
+
+    let currentLink: HTMLAnchorElement | undefined
+
+    const setCurrent = (id: string | undefined) => {
+      const link = links.find(({ hash }) => hash === `#${id}`)
+      if (link === currentLink) {
+        return
+      }
+
+      currentLink?.removeAttribute('aria-current')
+      currentLink = link
+      if (link) {
+        link.setAttribute('aria-current', 'location')
+        keepInView(link)
       }
     }
 
     const syncCurrent = () => {
       const offset = 96
-      let current: HTMLElement | null = headings[0] ?? null
+      let current = headings[0]
       for (const heading of headings) {
         if (heading.getBoundingClientRect().top - offset <= 0) {
           current = heading
         }
       }
-      setCurrent(current?.id ?? null)
+      setCurrent(current?.id)
     }
 
-    syncDisclosure()
     syncCurrent()
     desktop.addEventListener('change', syncDisclosure)
     window.addEventListener('scroll', syncCurrent, { passive: true })

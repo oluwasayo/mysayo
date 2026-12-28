@@ -19,10 +19,6 @@
 }
 
 /* Editorial drafting ruler — partial baseline + corner tick (see building-mysayo essay). */
-.prose h2.prose-heading-ruler {
-  overflow: visible;
-}
-
 .prose .prose-heading-ruler__mark {
   position: relative;
   --ruler-baseline: 0.11em;

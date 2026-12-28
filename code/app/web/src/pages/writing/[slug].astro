@@ -3,7 +3,6 @@ import ArticleToc from '@/component/ArticleToc.astro'
 import PostTags from '@/component/PostTags.astro'
 import Layout from '@/layout/Layout.astro'
 import { formatDate, toISODate } from '@/lib/date'
-import { mergeArticleHeadings } from '@/lib/html-headings'
 import { getPostSlug, getPublishedPosts } from '@/lib/post'
 import { articleToc, tocLinkCount } from '@/lib/toc'
 import { blogPostSourceUrl, siteUrl, xDiscussUrl } from '@shared/lib/site'
@@ -30,7 +29,7 @@ const { post } = Astro.props
 const { Content, headings } = await render(post)
 const { description, pubDate, tags, title, updatedDate } = post.data
 const postUrl = new URL(Astro.url.pathname, siteUrl).href
-const toc = articleToc(mergeArticleHeadings(post.body ?? '', headings))
+const toc = articleToc(headings)
 const showToc = tocLinkCount(toc) >= 2
 
 const postStyleHref = postStyleUrls[`../../content/blog/${post.id}.css`]

@@ -12,7 +12,7 @@ export const articleToc = (headings: ArticleHeading[]) => {
   const items: TocItem[] = []
 
   for (const heading of headings) {
-    if (heading.depth === 1 || heading.depth === 2) {
+    if (heading.depth === 2) {
       items.push({ ...heading, children: [] })
       continue
     }

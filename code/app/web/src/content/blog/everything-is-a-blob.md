@@ -478,30 +478,30 @@ What a single bucket genuinely costs you is at the bucket level: one default enc
 <figure class="blob-diagram">
 <svg viewBox="0 0 720 446" role="img" aria-labelledby="d3-title d3-desc">
 <title id="d3-title">One bucket, logical directories, retention tiers</title>
-<desc id="d3-desc">A single bucket contains directory prefixes. Public prefixes accept client presigned writes; private prefixes are server-only. Each prefix carries its own retention policy: keep forever, tier to cheaper storage, expire by lifecycle rule, or sweep by cron.</desc>
+<desc id="d3-desc">A single bucket contains directory prefixes. Public prefixes accept client presigned writes; private prefixes are server-only. Each prefix carries its own retention policy: keep forever, tier to cheaper storage, expire by lifecycle rule, sweep by cron, or keep until the queue_message row that owns the payload is deleted.</desc>
 <defs><filter id="rgh-b3" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/></filter></defs>
 <g class="d-ink" filter="url(#rgh-b3)">
-<rect x="40" y="46" width="404" height="376"/>
-<rect x="64" y="70" width="284" height="34"/>
-<rect x="64" y="116" width="284" height="34"/>
+<rect x="40" y="46" width="404" height="384"/>
+<rect x="64" y="70" width="352" height="34"/>
+<rect x="64" y="116" width="352" height="34"/>
 <line class="d-dash d-muted-ink" x1="56" y1="162" x2="432" y2="162"/>
-<rect x="64" y="200" width="284" height="34"/>
-<rect x="64" y="246" width="284" height="34"/>
-<rect x="64" y="292" width="284" height="34"/>
-<rect x="64" y="338" width="284" height="34"/>
-<rect x="64" y="384" width="284" height="34"/>
-<path d="M466 100 L 356 96"/>
-<path d="M356 96 l 12 -5 m -12 5 l 12 6"/>
-<path d="M466 218 L 356 219"/>
-<path d="M356 219 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 264 L 356 265"/>
-<path class="d-accent" d="M356 265 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 310 L 356 311"/>
-<path class="d-accent" d="M356 311 l 12 -6 m -12 6 l 12 6"/>
-<path class="d-accent" d="M466 356 L 356 357"/>
-<path class="d-accent" d="M356 357 l 12 -6 m -12 6 l 12 6"/>
-<path d="M466 402 L 356 403"/>
-<path d="M356 403 l 12 -6 m -12 6 l 12 6"/>
+<rect x="64" y="200" width="352" height="34"/>
+<rect x="64" y="246" width="352" height="34"/>
+<rect x="64" y="292" width="352" height="34"/>
+<rect x="64" y="338" width="352" height="34"/>
+<rect x="64" y="384" width="352" height="34"/>
+<path d="M466 100 L 424 96"/>
+<path d="M424 96 l 12 -5 m -12 5 l 12 6"/>
+<path d="M466 218 L 424 219"/>
+<path d="M424 219 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 264 L 424 265"/>
+<path class="d-accent" d="M424 265 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 310 L 424 311"/>
+<path class="d-accent" d="M424 311 l 12 -6 m -12 6 l 12 6"/>
+<path class="d-accent" d="M466 356 L 424 357"/>
+<path class="d-accent" d="M424 357 l 12 -6 m -12 6 l 12 6"/>
+<path d="M466 402 L 424 403"/>
+<path d="M424 403 l 12 -6 m -12 6 l 12 6"/>
 </g>
 <text x="48" y="38" class="d-t-muted">one bucket per environment</text>
 <text x="76" y="93">AVATARS/</text>
@@ -518,7 +518,7 @@ What a single bucket genuinely costs you is at the bucket level: one default enc
 <text x="474" y="260" class="d-t-accent">lifecycle: expire in 1 day</text>
 <text x="474" y="306" class="d-t-accent">swept by cron in minutes</text>
 <text x="474" y="352" class="d-t-accent">expire in 15 d (outlives DLQ)</text>
-<text x="474" y="398" class="d-t-muted">keep forever · collector</text>
+<text x="474" y="398" class="d-t-muted">kept until its row is deleted</text>
 </svg>
 <figcaption>The directory prefix is where a retention policy attaches. Same bucket, different lifetimes.</figcaption>
 </figure>
@@ -527,8 +527,8 @@ What a single bucket genuinely costs you is at the bucket level: one default enc
 
 Once you see prefixes as the place where policies attach, blob lifetime stops being an afterthought and becomes a **tier you choose per directory**:
 
-- **Permanent** (`AVATARS/`, `ATTACHMENTS/`, `OUTBOX_QUEUE_PAYLOADS/`): lives until something deliberately deletes it. Outbox payloads stay here because `queue_message.blob_storage_key` is a durable foreign key; the row reaper nominates them for the collector.
-- **Day-ephemeral** (`EXPORT_DOWNLOADS/`): anything you're happy to keep for a day gets a one-line lifecycle rule and zero operational machinery. A generated "download your report" file is the poster child. It's fetched within minutes of being requested and expired by the platform within a day, with no cron, no code, and no failure mode to monitor. Know the granularity though: lifecycle expiration is day-level at minimum and asynchronous, so it won't delete something five minutes after creation. And size the window against the slowest consumer, not the typical one. Payloads too large for SQS are the trap here when there is **no durable row** holding the key: the message body carries a blob key, not the bytes, and a message can sit in a dead-letter queue for days before someone redrives it. That's why `LARGE_QUEUE_PAYLOADS/` above expires at 15 days, one day past the queue's maximum retention, rather than 1 — for the no-row ingress path. (One honest caveat: redriving re-enqueues the message and resets its retention clock, so even 15 days assumes redriven messages are processed promptly.) Outbox-backed bodies are different: they live under `OUTBOX_QUEUE_PAYLOADS/` with no object expiration. [The message framework](/writing/task-orchestration) stores `queue_message.blob_storage_key` as a real foreign key, marks those blobs durable, and lets the row reaper nominate them for the collector. A failed outbox insert leaves an unreferenced `PENDING` row that the abandoned-upload sweeper reaps.
+- **Permanent** (`AVATARS/`, `ATTACHMENTS/`, `OUTBOX_QUEUE_PAYLOADS/`): lives until something deliberately deletes it. An outbox payload belongs to the `queue_message` row that points at it, so it goes only after that row does.
+- **Day-ephemeral** (`EXPORT_DOWNLOADS/`): anything you're happy to keep for a day gets a one-line lifecycle rule and zero operational machinery. A generated "download your report" file is the poster child. It's fetched within minutes of being requested and expired by the platform within a day, with no cron, no code, and no failure mode to monitor. Know the granularity though: lifecycle expiration is day-level at minimum and asynchronous, so it won't delete something five minutes after creation. And size the window against the slowest consumer, not the typical one. Payloads too large for SQS are the trap here when there is **no durable row** holding the key: the message body carries a blob key, not the bytes, and a message can sit in a dead-letter queue for days before someone redrives it. That's why `LARGE_QUEUE_PAYLOADS/` above expires at 15 days, one day past the queue's maximum retention, rather than 1 — for the no-row ingress path. (One honest caveat: redriving re-enqueues the message and resets its retention clock, so even 15 days assumes redriven messages are processed promptly.) Outbox-backed bodies are different: they live under `OUTBOX_QUEUE_PAYLOADS/` with no object expiration. [The message framework](/writing/task-orchestration) stores `queue_message.blob_storage_key` as a real foreign key and marks those blobs durable, so they are [collected](#collecting-garbage-without-losing-data) only after that row is gone. A failed outbox insert leaves an unreferenced `PENDING` row that the abandoned-upload sweeper reaps.
 - **Minute-ephemeral** (`EPHEMERAL_PREVIEWS/`): a short-lived preview that should vanish shortly after it's shown. Sub-day TTLs need application help, either deletion on interaction (the next preview deletes the last) or a small scheduled sweeper that reaps the prefix by object age.
 
 Three retention tiers, one bucket, one primitive. This framing matters when we get to garbage collection: an entire class of would-be garbage never becomes the collector's problem because the platform expires it first.

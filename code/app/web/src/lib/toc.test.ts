@@ -46,18 +46,12 @@ describe('articleToc', () => {
     ])
   })
 
-  it('keeps body h1 sections and ignores h4 headings', () => {
+  it('ignores h1 and h4 headings', () => {
     expect(
       articleToc([
-        { depth: 3, slug: 'five', text: 'Five' },
-        { depth: 1, slug: 'caveats', text: 'Caveats' },
+        { depth: 1, slug: 'title', text: 'Title' },
         { depth: 4, slug: 'aside', text: 'Aside' },
-        { depth: 1, slug: 'conclusion', text: 'Conclusion' },
       ]),
-    ).toEqual([
-      { children: [], depth: 3, slug: 'five', text: 'Five' },
-      { children: [], depth: 1, slug: 'caveats', text: 'Caveats' },
-      { children: [], depth: 1, slug: 'conclusion', text: 'Conclusion' },
-    ])
+    ).toEqual([])
   })
 })
