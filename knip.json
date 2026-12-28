@@ -37,15 +37,6 @@
         "config": ["vitest.config.js"]
       }
     },
-    "code/bin": {
-      "paths": {
-        "@/*": ["./src/*"]
-      },
-      "project": ["src/**/*.ts"],
-      "vite": {
-        "config": ["vite.config.js"]
-      }
-    },
     "code/doc": {
       "paths": {
         "@/*": ["./src/*"]
