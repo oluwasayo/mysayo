@@ -29,8 +29,14 @@
   .site-header,
   .site-footer,
   .theme-toggle,
+  .article-toc,
   .back-link {
     display: none;
+  }
+
+  .article--with-toc {
+    display: block;
+    max-width: var(--width-text);
   }
 
   .page {
