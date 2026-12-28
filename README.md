@@ -289,7 +289,7 @@ R2 credentials for state are separate **R2 API tokens** scoped to the terraform 
 
 | Workflow | Trigger | Action |
 | --- | --- | --- |
-| `web-validate.yml` | PR → `main` (web paths) | Lint, typecheck, knip, build, browser tests; PR preview deploy |
+| `web-validate.yml` | PR → `main` | Lint, typecheck, knip, build, browser tests; PR preview deploy |
 | `web-deploy.yml` | Push → `main` (web paths) | Same checks, then production Pages deploy |
 | `infrastructure-validate.yml` | PR → `main` (infra paths) | `terraform fmt`, validate, plan; comments the plan on the PR when it has changes |
 | `infrastructure-deploy.yml` | Push → `main` (infra paths) | Plan + auto-apply |

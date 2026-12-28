@@ -275,7 +275,7 @@ These are different credentials with different scopes.
 | File | When |
 | --- | --- |
 | `web-checks-reusable.yml` | Called by validate/deploy — clean check, tsc, lint, knip, build, Playwright tests |
-| `web-validate.yml` | PR — checks + preview deploy (parallel, not gated on tests) |
+| `web-validate.yml` | Every PR to `main` — checks + preview deploy (parallel, not gated on tests). Path filters stay off so the required `validate-web / web-checks` check always reports |
 | `web-deploy.yml` | Push main — checks then production deploy |
 | `infrastructure-validate.yml` | PR — fmt, validate, plan, PR comment |
 | `infrastructure-deploy.yml` | Push main — plan + auto-apply |
