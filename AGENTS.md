@@ -35,7 +35,6 @@ This repository is public as a reference for structure, tooling, deployment, and
 code/app/web/       Astro + React islands + hand-rolled CSS — SHIP HERE for site work
 code/app/shared/    Cross-package constants (minimal today)
 code/app/server/    Placeholder — future Workers/DO; no runtime yet
-code/bin/           filter-terraform-plan CLI for CI
 code/doc/           Placeholder doc tooling
 infrastructure/     Terraform (Cloudflare only — no AWS)
 ```
@@ -82,8 +81,6 @@ cd code/app/web && npm run lint     # biome + stylelint
 ./tf.sh init -backend-config=backend.hcl   # first time; backend.hcl is gitignored
 ./tf.sh plan
 ./tf.sh apply tfplan
-
-npm run filter-terraform-plan -- --input infrastructure/plan.txt --output infrastructure/plan-filtered.txt --ci
 ```
 
 Never run bare `terraform` without loading secrets unless you have exported `TF_VAR_*` and R2/AWS creds yourself. Prefer `./tf.sh`.
