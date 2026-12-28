@@ -160,6 +160,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html {
+    scroll-behavior: smooth;
     transition:
       --bg 220ms ease,
       --bg-subtle 220ms ease,

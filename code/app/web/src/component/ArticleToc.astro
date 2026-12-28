@@ -1,0 +1,90 @@
+---
+import type { TocItem } from '@/lib/toc'
+
+type Props = {
+  items: TocItem[]
+  title: string
+}
+
+const { items, title } = Astro.props
+---
+
+<nav class="article-toc" aria-label="On this page">
+  <details class="article-toc__disclosure" open>
+    <summary class="article-toc__summary">On this page</summary>
+    <ol class="article-toc__list">
+      <li class="article-toc__item">
+        <a class="article-toc__link article-toc__link--title" href="#article-top">
+          {title}
+        </a>
+      </li>
+      {
+        items.map(item => (
+          <li class="article-toc__item">
+            <a class="article-toc__link" href={`#${item.slug}`}>
+              {item.text}
+            </a>
+            {item.children.length > 0 && (
+              <ol class="article-toc__sublist">
+                {item.children.map(child => (
+                  <li>
+                    <a
+                      class="article-toc__link article-toc__link--sub"
+                      href={`#${child.slug}`}
+                    >
+                      {child.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </details>
+</nav>
+
+<script>
+  const toc = document.querySelector('.article-toc')
+  const disclosure = toc?.querySelector('details')
+  if (toc instanceof HTMLElement && disclosure instanceof HTMLDetailsElement) {
+    const desktop = window.matchMedia('(width >= 72rem)')
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
+    const headings = links
+      .map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+      .filter((heading): heading is HTMLElement => heading !== null)
+
+    const syncDisclosure = () => {
+      disclosure.open = desktop.matches
+    }
+
+    const setCurrent = (id: string | null) => {
+      for (const link of links) {
+        const current = id !== null && link.hash === `#${id}`
+        if (current) {
+          link.setAttribute('aria-current', 'location')
+        } else {
+          link.removeAttribute('aria-current')
+        }
+      }
+    }
+
+    const syncCurrent = () => {
+      const offset = 96
+      let current: HTMLElement | null = headings[0] ?? null
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top - offset <= 0) {
+          current = heading
+        }
+      }
+      setCurrent(current?.id ?? null)
+    }
+
+    syncDisclosure()
+    syncCurrent()
+    desktop.addEventListener('change', syncDisclosure)
+    window.addEventListener('scroll', syncCurrent, { passive: true })
+    window.addEventListener('resize', syncCurrent)
+  }
+</script>
